@@ -18,3 +18,11 @@ La copia verificada de los originales y su manifiesto se guardan en `%LOCALAPPDA
 Cierra el juego, abre **Install.cmd**, elige **3** y escribe **RESTORE**. Se restaurarán los diálogos originales y se quitarán los scripts que coincidan con esta versión. Los cambios desconocidos bloquean la operación para proteger otros mods.
 
 Si ya tienes la 0.4 y la 0.5 instaladas manualmente, el programa reconocerá los 31 archivos. Conserva tus copias manuales para desinstalar. Una actualización de Steam puede sustituir archivos. Si la comprobación falla, revisa el archivo indicado antes de intentar restaurar.
+
+## Licencia
+
+Copyright (C) 2026 Sourenics
+
+El código original de Dialogue Insight, su instalador y su documentación se distribuyen bajo la [Licencia Pública General de GNU, versión 3 exclusivamente](LICENSE) (GPL-3.0-only), sin garantía.
+
+La licencia no cubre los recursos de KOTOR II ni de TSLRCM. Sus respectivos titulares conservan sus derechos sobre esos recursos. El instalador utiliza tus copias locales.

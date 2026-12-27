@@ -41,3 +41,13 @@ py -3 -B installer.py restore --steamapps "D:\SteamLibrary\steamapps"
 ```
 
 [Spanish instructions](INSTALACION.md) · [Technical notes](TECHNICAL.md) · [Changes](CHANGELOG.md)
+
+## License
+
+Copyright (C) 2026 Sourenics
+
+The original Dialogue Insight code, installer and documentation are licensed under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only). This software comes without warranty.
+
+This license does not cover KOTOR II or TSLRCM resources. Their respective owners retain all rights to those assets. The installer uses your local copies.
+
+[Source repository](https://github.com/Sourenics/KSEII-Dialogue-Insight)
