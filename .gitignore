@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.dlg
+*.ncs
+*.tlk
+*.mod
+*.rim
+*.bif
+*.sav
+*.res
+*.zip
+*.di-tmp
+local-test/
+local-backup/
+Backups/
+manifest.json
