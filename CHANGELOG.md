@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+* Added shared companion reactions and 26 Nar Shaddaa dialogues across five modules.
+* Added reversible upgrades from the verified 0.6 file set.
+* Excluded resource names shared across modules, occupied hooks and mixed alignment paths.
+
 ## 0.6.0
 
 * Unified local installation for the previously tested 0.4 and 0.5 outputs.

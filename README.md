@@ -1,6 +1,12 @@
-# Dialogue Insight 0.6.0
+# Dialogue Insight 0.7.0
 
-Preview companion dialogue consequences in **Knights of the Old Republic II**. This Windows release combines the 0.4 and 0.5 companion builds in one installer for **English Steam Workshop TSLRCM**. No earlier version is needed.
+Preview companion dialogue consequences in **Knights of the Old Republic II**. This Windows release adds Nar Shaddaa and companion reactions to the complete 0.6 companion set for **English Steam Workshop TSLRCM**. No earlier version is needed.
+
+## New in 0.7.0
+
+This test release adds 155 predictions across 26 Nar Shaddaa dialogues and the shared companion reaction dialogue. The expansion includes 73 influence, 52 dark and 30 light outcomes. Conditions can suppress individual labels. In-game verification of the new conversations is pending.
+
+A verified 0.6 installation is detected automatically. Run the same installer to upgrade. Keep your earlier backup.
 
 ## What appears in game
 
@@ -22,11 +28,11 @@ Supported conversations include Atton, Bao-Dur, Disciple, G0-T0, Handmaiden, Han
 4. Run **Install.cmd** again and select **2**. Read the warning. Type **INSTALL** to continue. Any other answer cancels.
 5. Wait for the verification message. Launch the game and open a supported conversation. A new playthrough is unnecessary.
 
-The installer generates all files locally. It backs up and replaces 11 Workshop dialogues and adds 20 label scripts. It leaves the base Override, dialog.tlk, modules and saved games alone. The verified backup stays in `%LOCALAPPDATA%\DialogueInsight\Backups\` under a folder specific to your Steam library. Keep this folder private and retain it for removal.
+The installer generates all files locally. On a fresh installation it backs up and replaces 12 Workshop dialogues and adds 26 dialogue copies and 43 scripts. An upgrade from 0.6 replaces only 000react.dlg and adds 26 dialogue copies and 23 scripts. It leaves the base Override, dialog.tlk, modules and saved games alone. The verified backup stays in `%LOCALAPPDATA%\DialogueInsight\Backups\` under a folder specific to your Steam library. Keep this folder private and retain it for removal.
 
 ## Restore or recover
 
-Close the game. Run **Install.cmd**, select **3** and type **RESTORE**. The installer verifies the backup before restoring original dialogue files and removing matching scripts. You can also use this after an interruption if the files still match a known original or generated version. A backup from an earlier manual pilot is separate. If all 31 files already match, the installer skips installation and does not invent a backup.
+Close the game. Run **Install.cmd**, select **3** and type **RESTORE**. The installer verifies the backup before restoring original dialogue files and removing matching additions. You can also use this after an interruption if the files still match a known original or generated version. Restoring an upgrade returns to 0.6. Restoring a fresh install returns to the verified pre-install files. Always restore 0.7 first before removing a previously installed 0.6.
 
 **If a file differs, stop and keep your backup.** Other mods, language variants and Workshop updates can replace resources. Unknown changes block installation or restoration. The checks cannot detect every load-order or module conflict. Do not copy old dialogues over a newer TSLRCM build. Check the reported filename and verify the installed version first.
 

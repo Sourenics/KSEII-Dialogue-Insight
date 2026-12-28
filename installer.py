@@ -1,4 +1,4 @@
-"""Dialogue Insight 0.6.0 | Windows Steam, English TSLRCM."""
+"""Dialogue Insight 0.7.0 | Windows Steam, English TSLRCM."""
 import argparse
 import json
 import os
@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import baseline
 import companions
 import expansion
+import planets
 from resources import Key, sha
 
 PROFILE = baseline.PROFILE
@@ -21,6 +22,14 @@ if (len(ORIGINALS)!=11 or len(SCRIPTS)!=20 or not ORIGINALS.keys() <= OUTPUTS.ke
         or not all(re.fullmatch(r'[a-z0-9_]+\.dlg',n) for n in ORIGINALS)
         or not all(re.fullmatch(r'di0[45]_[a-z0-9_]+\.ncs',n) for n in SCRIPTS)):
     raise ValueError('Invalid release profile')
+
+
+NAR=json.loads((Path(__file__).parent/'nar.json').read_text())
+EXTRA=NAR['outputs']
+REACTION={'000react.dlg':NAR['sources']['000react']['sha256']}
+if (len(EXTRA)!=50 or EXTRA.keys() & OUTPUTS.keys() or not REACTION.keys() <= EXTRA.keys()
+        or not all(re.fullmatch(r'[a-z0-9_]{1,16}\.dlg|di07_[0-9a-f]{10}\.ncs',n) for n in EXTRA)):
+    raise ValueError('Unexpected expansion layout')
 
 
 def require(condition, message):
@@ -99,22 +108,22 @@ def backup_path(dest):
     return Path(os.environ['LOCALAPPDATA']).resolve()/'DialogueInsight'/'Backups'/key
 
 
-def check_state(dest):
+def check_state(dest,outputs=OUTPUTS,originals=ORIGINALS):
     states = {}
-    for n,h in OUTPUTS.items():
+    for n,h in outputs.items():
         value = digest(dest/n)
         if value==h:
             states[n]='installed'
-        elif value==ORIGINALS.get(n):
+        elif value==originals.get(n):
             states[n]='original'
         else:
             raise ValueError(f'Unknown change. Preserving {dest/n}')
     return states
 
 
-def save_backup(folder,dest,originals,refs):
+def save_backup(folder,dest,originals,refs,outputs=OUTPUTS,source=ORIGINALS):
     folder.mkdir(parents=True,exist_ok=True)
-    for n,h in ORIGINALS.items():
+    for n,h in source.items():
         p=folder/n
         if not p.exists():
             with p.open('xb') as f:
@@ -123,17 +132,17 @@ def save_backup(folder,dest,originals,refs):
     manifest=folder/'manifest.json'
     if not manifest.exists():
         with manifest.open('x',encoding='utf-8') as f:
-            json.dump(dict(version='0.6.0',utc=datetime.now(timezone.utc).isoformat(),
-                           target=str(dest),originals=ORIGINALS,outputs=OUTPUTS,strrefs=refs),f,indent=2)
-    load_backup(folder,dest)
+            json.dump(dict(version='0.7.0',utc=datetime.now(timezone.utc).isoformat(),
+                           target=str(dest),originals=source,outputs=outputs,strrefs=refs),f,indent=2)
+    load_backup(folder,dest,outputs,source)
 
 
-def load_backup(folder,dest):
+def load_backup(folder,dest,outputs=OUTPUTS,source=ORIGINALS):
     record=json.loads((folder/'manifest.json').read_text(encoding='utf-8'))
-    require(Path(record['target'])==dest and record['originals']==ORIGINALS and
-            record['outputs']==OUTPUTS,'Backup does not match this installation')
-    data={n:(folder/n).read_bytes() for n in ORIGINALS}
-    require({n:sha(b) for n,b in data.items()}==ORIGINALS,'Damaged backup')
+    require(Path(record['target'])==dest and record['originals']==source and
+            record['outputs']==outputs,'Backup does not match this installation')
+    data={n:(folder/n).read_bytes() for n in source}
+    require({n:sha(b) for n,b in data.items()}==source,'Damaged backup')
     return data
 
 
@@ -164,15 +173,17 @@ def write_one(path,before,after):
         temp.unlink(missing_ok=True)
 
 
-def transact(dest,states,files,restore=False):
+def transact(dest,states,files,restore=False,outputs=OUTPUTS,source=ORIGINALS):
     """Restore the pre-operation state on error, retaining unknown edits."""
     done=[]
-    order=list(ORIGINALS)+SCRIPTS if restore else SCRIPTS+list(ORIGINALS)
-    target=ORIGINALS if restore else OUTPUTS
+    order=sorted(outputs,key=lambda n:(not n.endswith('.ncs'),n))
+    if restore:
+        order.reverse()
+    target=source if restore else outputs
     try:
         for n in order:
             path=dest/n
-            expected=OUTPUTS[n] if states[n]=='installed' else ORIGINALS.get(n)
+            expected=outputs[n] if states[n]=='installed' else source.get(n)
             verify(path,expected)
             if expected==target.get(n):
                 continue
@@ -184,7 +195,7 @@ def transact(dest,states,files,restore=False):
             done.append((path,old,target.get(n)))
             write_one(path,expected,new)
             verify(path,target.get(n))
-        for n in OUTPUTS:
+        for n in outputs:
             verify(dest/n,target.get(n))
     except BaseException as error:
         failed=[]
@@ -213,12 +224,27 @@ def discover():
     return sorted({lib/'steamapps' for lib in libraries if all(p.is_dir() for p in locations(lib/'steamapps'))})
 
 
+def expansion_inputs(game,mod):
+    protected=set(EXTRA)|{s+'.ncs' for s in PROFILE['scripts']}
+    for root in [game/'override',*mod.parent.iterdir()]:
+        if not root.is_dir():
+            continue
+        for path in root.rglob('*'):
+            if path==mod/'override'/'000react.dlg':
+                continue
+            if path.name.lower() in protected or (root!=mod and path.suffix.lower() in ('.mod','.rim','.erf','.tlk')):
+                raise ValueError(f'Possible overlapping resource: {path}')
+    data={'000react.dlg':(mod/'override/000react.dlg').read_bytes()}
+    files,refs=planets.build(game,mod,NAR)
+    return data,files,refs
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',nargs='?',choices=['check','install','restore'])
     parser.add_argument('--steamapps',type=Path)
     args=parser.parse_args()
-    print('Dialogue Insight 0.6.0 | English TSLRCM | Steam Workshop')
+    print('Dialogue Insight 0.7.0 | English TSLRCM | Steam Workshop')
     require(os.name=='nt','Windows required')
     steam=args.steamapps
     if not steam:
@@ -236,52 +262,72 @@ def main():
     dest=mod/'override'
     require(steam.name.lower()=='steamapps' and dest.is_dir() and dest.resolve()==dest,
             'Expected the steamapps folder containing English Workshop item 485537937')
-    backup=backup_path(dest)
-    print(f'Target: {dest}\nBackup: {backup}')
-    states=check_state(dest)
-    installed=list(states.values()).count('installed')
-    print(f'Files matching Dialogue Insight: {installed}/{len(states)}')
+    backup=backup_path(dest)/'0.7'
+    prior=check_state(dest)
+    extra=check_state(dest,EXTRA,REACTION)
+    count=list(prior.values()).count('installed')
+    added=list(extra.values()).count('installed')
+    print(f'Target: {dest}\nCore: {count}/31   Expansion: {added}/50')
     action=args.action or {'1':'check','2':'install','3':'restore'}.get(
         input('1 Check only   2 Install   3 Restore   Enter Exit\n> ').strip())
     if not action:
         return
+    receipt=backup/'mode.txt'
+    if action=='restore' or added:
+        if not receipt.exists():
+            if action=='restore' and added==0:
+                print('No 0.7 changes to restore. Keep your previous version and backup.')
+                return
+            raise ValueError(f'Missing 0.7 receipt in {backup}')
+        mode=receipt.read_text().strip()
+        require(mode in ('upgrade','full'),'Unknown backup type')
+    else:
+        require(count in (0,31),'Incomplete core. Restore the earlier release before continuing.')
+        mode='upgrade' if count else 'full'
+    upgrade=mode=='upgrade'
+    outputs=EXTRA if upgrade else {**OUTPUTS,**EXTRA}
+    source=REACTION if upgrade else {**ORIGINALS,**REACTION}
+    states=extra if upgrade else {**prior,**extra}
+    folder=backup/mode
+    print(f'Backup: {folder}')
     if action=='restore':
-        if not installed:
-            print('Original files are already in place.')
+        if 'installed' not in states.values():
+            print('Already restored.')
             return
-        originals=load_backup(backup,dest)
-        print('Restore backed-up dialogues and remove only matching Dialogue Insight scripts.')
-        print('Close the game. Keep Steam updates paused until this finishes.')
-        if input('Type RESTORE to continue: ').strip()=='RESTORE':
+        originals=load_backup(folder,dest,outputs,source)
+        print('Restore the state before 0.7. Existing 0.6 files are retained on upgrades.')
+        if input('Close the game. Type RESTORE to continue: ').strip()=='RESTORE':
             closed()
-            transact(dest,states,originals,True)
+            transact(dest,states,originals,True,outputs,source)
             print('Restored and verified. Backup retained.')
         return
-    if installed:
-        require(installed==len(states),'Partial installation. Use Restore with the matching backup.')
-        print('All 31 files match this release. No changes made.')
-        if (backup/'manifest.json').exists():
-            load_backup(backup,dest)
-            print('Backup verified.')
-        else:
-            print('No installer backup found. Keep the original manual backups.')
+    if added:
+        require(count==31 and added==50,'Partial installation. Use Restore with the matching backup.')
+        load_backup(folder,dest,outputs,source)
+        print('All 81 files match. Backup verified.')
         return
     print('Checking source files and building locally...')
-    originals,files,refs=preflight(steam)
-    print('Compatible. All 31 generated files verified.')
+    originals,files,refs=expansion_inputs(game,mod)
+    if not upgrade:
+        core,generated,indices=preflight(steam)
+        originals.update(core)
+        files.update(generated)
+        refs.update(indices)
+    print(f'Compatible. Verified {len(files)} generated files.')
     if action=='check':
         return
-    print('WARNING: 11 TSLRCM dialogues will be replaced and 20 scripts added.')
-    print('Other mods can conflict. Steam updates can overwrite these changes.')
-    print('Close the game and pause downloads. Backups are verified before installation.')
-    print('No save files, base Override or dialog.tlk will be written.')
+    print(f'WARNING: Workshop dialogues to replace: {len(source)}. Adding 26 dialogue copies and {len(files)-len(source)-26} scripts.')
+    print('Other mods and Steam updates may conflict. Close the game and pause downloads.')
+    print('Modules, saves, base Override and dialog.tlk will remain untouched.')
     if input('Type INSTALL to continue: ').strip()!='INSTALL':
         print('Cancelled.')
         return
     closed()
-    save_backup(backup,dest,originals,refs)
+    save_backup(folder,dest,originals,refs,outputs,source)
+    receipt.write_text(mode)
     closed()
-    transact(dest,states,files)
+    require(check_state(dest)==prior,'Core changed while preparing installation')
+    transact(dest,states,files,False,outputs,source)
     print('Installed and verified. Run this tool again to restore.')
 
 
