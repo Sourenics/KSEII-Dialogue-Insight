@@ -63,7 +63,7 @@ import json
 MIXED = {('miratch',i) for i in (11,18,19,33)}
 
 
-def prepare_dialogue(name,data,tlk):
+def prepare_dialogue(name,data,tlk,vanilla=False):
     d=Dlg(data)
     parents=defaultdict(set)
     for i,e in enumerate(d.root['EntryList']):
@@ -77,6 +77,12 @@ def prepare_dialogue(name,data,tlk):
         if ref==0xffffffff or not parents[i]:
             continue
         check,tokens=inspect(d,i,tlk)
+        if vanilla:
+            # Base indices verified against the English BIF and known loose Handmaiden file.
+            extra={('kreia',408):98,('visasmarr',52):92,
+                   ('handmaiden',229):76,('handmaiden',231):77}
+            if (name,i) in extra:
+                tokens.append(extra[name,i])
         if (name,i) in MIXED:
             skips[i]='mixed alignment'
             continue
@@ -96,7 +102,7 @@ def prepare_dialogue(name,data,tlk):
                 menus[j].update(tokens)
     for j,tokens in menus.items():
         code=compile_script(tokens)
-        script='di07_'+sha(code)[:10]
+        script=('di08_' if vanilla else 'di07_')+sha(code)[:10]
         hooks[j]=script
         files[script+'.ncs']=code
     if lines:

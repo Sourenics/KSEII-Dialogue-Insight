@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 (pre-release)
+
+* Base game support is experimental and awaits in-game testing.
+
+* Added a separate English Steam base profile and verified restore for both Handmaiden layouts.
+* Added a mode selector, switching instructions and a guard against overlapping base and Workshop installs.
+* Retained the 0.7 Workshop payload and backup format. Added a whole-game inventory tool to the source edition.
+
 ## 0.7.0
 
 * Added shared companion reactions and 26 Nar Shaddaa dialogues across five modules.

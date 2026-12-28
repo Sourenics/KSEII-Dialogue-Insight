@@ -1,8 +1,14 @@
 # Technical notes
 
-This is a local patch generator for one verified English Steam layout. The custom installer rebuilds dialogue changes and compiles small token scripts directly from Python. It needs no game assets in the repository and no external script compiler.
+This is a local patch generator for two verified English Steam profiles. The custom installer rebuilds dialogue changes and compiles small token scripts directly from Python. It needs no game assets in the repository and no external script compiler.
 
-## Build and verification
+## Base profile and audit
+
+`vanilla.json` pins the base inputs and both output sets. The base profile uses 36 dialogue copies and 57 scripts. It supports the known loose Handmaiden file or the original BIF resource. Backups are separated by destination and source layout. When adding only new files, the manifest records their hashes and restoration removes only exact matches. The Workshop profile retains the 0.7 backup directory for compatibility.
+
+The source edition includes `audit.py`. Use a clean English Steam base with clean Workshop TSLRCM in the same library. Run `py -3 -B audit.py "D:\SteamLibrary\steamapps" "audit-output"` before installation. For a fully patched Workshop profile, append the backup folders containing all twelve original DLG files. Restore base patches first. The tool writes inventories, directed links, per-reply evidence, script signatures and totals, excluding dialogue text. A known action or byte signature is a review signal. Neither the engine's exact load order nor runtime state can be inferred for every branch. The analysis does not execute game scripts.
+
+## Workshop build and verification
 
 * `profile.json` pins input resources, selected K2 scripts and the 31 core outputs by SHA-256. Changing a digest to bypass a mismatch invalidates the compatibility checks.
 * `resources.py` reads KEY/BIF and GFF resources. `baseline.py` reconstructs the original three-dialogue text pass in memory. `companions.py` applies the dynamic core. `expansion.py`, `writer.py` and `engine.py` build the eight additional dialogues and scripts.

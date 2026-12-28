@@ -1,4 +1,4 @@
-"""Dialogue Insight 0.7.0 | Windows Steam, English TSLRCM."""
+"""Dialogue Insight 0.8.0 | Windows Steam, English base game or TSLRCM."""
 import argparse
 import json
 import os
@@ -12,6 +12,7 @@ import baseline
 import companions
 import expansion
 import planets
+import vanilla
 from resources import Key, sha
 
 PROFILE = baseline.PROFILE
@@ -132,7 +133,7 @@ def save_backup(folder,dest,originals,refs,outputs=OUTPUTS,source=ORIGINALS):
     manifest=folder/'manifest.json'
     if not manifest.exists():
         with manifest.open('x',encoding='utf-8') as f:
-            json.dump(dict(version='0.7.0',utc=datetime.now(timezone.utc).isoformat(),
+            json.dump(dict(version='0.8.0',utc=datetime.now(timezone.utc).isoformat(),
                            target=str(dest),originals=source,outputs=outputs,strrefs=refs),f,indent=2)
     load_backup(folder,dest,outputs,source)
 
@@ -221,7 +222,7 @@ def discover():
     if vdf.exists():
         libraries.extend(Path(x.replace(chr(92)*2,chr(92))) for x in
                          re.findall(r'"path"\s+"([^"]+)"',vdf.read_text(encoding='utf-8-sig')))
-    return sorted({lib/'steamapps' for lib in libraries if all(p.is_dir() for p in locations(lib/'steamapps'))})
+    return sorted({lib/'steamapps' for lib in libraries if locations(lib/'steamapps')[0].is_dir()})
 
 
 def expansion_inputs(game,mod):
@@ -239,13 +240,99 @@ def expansion_inputs(game,mod):
     return data,files,refs
 
 
+BASE=json.loads(Path(__file__).with_name('vanilla.json').read_text())
+for variant in ('loose','packed'):
+    names=set(BASE[variant])
+    require(len(names)==93 and names==set(BASE['packed']) and
+            all(re.fullmatch(r'[a-z0-9_]{1,16}\.dlg|di08_[0-9a-f]{10}\.ncs',n) for n in names),
+            'Invalid base profile')
+
+SAVE_NOTICE="""The TSLRCM authors require a NEW game when switching from vanilla to TSLRCM.
+Vanilla saves are incompatible with TSLRCM. This is a TSLRCM requirement.
+Installing or updating Dialogue Insight alone does not require a new game.
+https://deadlystream.com/files/file/578-tsl-restored-content-mod/"""
+
+SWITCH="""Switching from the base game to TSLRCM?
+Close the game. Run Install.cmd, choose 1 Base game, 3 Restore, type RESTORE.
+Verify restoration before adding English TSLRCM (Workshop 485537937).
+If already downloaded, restore Base first. Run Install.cmd again, choose
+2 TSLRCM, 1 Check, then reopen and choose 2 TSLRCM, 2 Install, type INSTALL.
+""" + SAVE_NOTICE
+
+
+def base_present(dest):
+    return any(digest(dest/n) in (h,BASE['packed'][n]) for n,h in BASE['loose'].items())
+
+
+def base_mode(game,mod,action):
+    dest=game/'override'
+    require(dest.is_dir() and dest.resolve()==dest,'Expected a regular base Override folder')
+    name='handmaiden.dlg'
+    loose=digest(dest/name) in (BASE['override_hash'],BASE['loose'][name])
+    variant='loose' if loose else 'packed'
+    outputs=BASE[variant]
+    source={name:BASE['override_hash']} if loose else {}
+    states=check_state(dest,outputs,source)
+    folder=backup_path(dest)/'0.8-base'/variant
+    installed=list(states.values()).count('installed')
+    print(f'Target: {dest}\nBackup: {folder}\nBase game: {installed}/93')
+    print(SWITCH)
+    if action=='restore':
+        if not installed:
+            print('No base changes to restore.')
+            return
+        originals=load_backup(folder,dest,outputs,source)
+        if input('Close the game. Type RESTORE to continue: ').strip()=='RESTORE':
+            closed()
+            transact(dest,states,originals,True,outputs,source)
+            print('Base restored and verified. Backup retained.')
+        return
+    require(not mod.exists() and not any((game/'modules').glob('*.mod')),
+            'Workshop TSLRCM or custom modules detected. Base mode requires a clean base game.')
+    protected=set(outputs)|{s+'.ncs' for s in PROFILE['scripts']}
+    for root in [dest,mod.parent]:
+        for path in root.rglob('*'):
+            if path.parent==dest and path.name.lower() in outputs:
+                continue
+            require(path.name.lower() not in protected and
+                    (root==dest or path.suffix.lower() not in ('.mod','.erf','.rim','.tlk')),
+                    f'Possible conflict: {path}')
+    if installed:
+        require(installed==93,'Partial base installation. Restore first.')
+        load_backup(folder,dest,outputs,source)
+        print('All 93 files match. Backup verified.')
+        return
+    files,refs=vanilla.build(game,BASE,variant)
+    print('Compatible. Verified 36 dialogues and 57 scripts.')
+    if action=='check':
+        return
+    print(f'WARNING: replacing {len(source)} verified original(s), adding {93-len(source)} files.')
+    print('Close the game and pause downloads. Saves, modules and dialog.tlk stay untouched.')
+    if input('Type INSTALL to continue: ').strip()!='INSTALL':
+        print('Cancelled.')
+        return
+    closed()
+    save_backup(folder,dest,{n:(dest/n).read_bytes() for n in source},refs,outputs,source)
+    closed()
+    transact(dest,states,files,False,outputs,source)
+    print('Base installed and verified. Keep the backup for switching to TSLRCM.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',nargs='?',choices=['check','install','restore'])
     parser.add_argument('--steamapps',type=Path)
+    parser.add_argument('--mode',choices=['base','tslrcm'])
     args=parser.parse_args()
-    print('Dialogue Insight 0.7.0 | English TSLRCM | Steam Workshop')
+    print('Dialogue Insight 0.8.0 | Windows Steam | English')
     require(os.name=='nt','Windows required')
+    profile=args.mode or {'1':'base','2':'tslrcm','3':'help'}.get(
+        input('1 Base game (no TSLRCM)   2 TSLRCM Workshop   3 Switching to TSLRCM   Enter Exit\n> ').strip())
+    if profile=='help':
+        print(SWITCH)
+        return
+    if not profile:
+        return
     steam=args.steamapps
     if not steam:
         try:
@@ -259,6 +346,16 @@ def main():
             steam=Path(input('Paste your steamapps folder: ').strip().strip('"'))
     steam=steam.resolve(strict=True)
     game,mod=locations(steam)
+    action=args.action or {'1':'check','2':'install','3':'restore'}.get(
+        input('1 Check only   2 Install   3 Restore   Enter Exit\n> ').strip())
+    if not action:
+        return
+    require(steam.name.lower()=='steamapps' and game.is_dir(),'Expected steamapps containing KOTOR II')
+    if profile=='base':
+        return base_mode(game,mod,action)
+    if action!='restore' and base_present(game/'override'):
+        raise ValueError('Base files detected. '+SWITCH)
+    print(SAVE_NOTICE)
     dest=mod/'override'
     require(steam.name.lower()=='steamapps' and dest.is_dir() and dest.resolve()==dest,
             'Expected the steamapps folder containing English Workshop item 485537937')
@@ -268,15 +365,14 @@ def main():
     count=list(prior.values()).count('installed')
     added=list(extra.values()).count('installed')
     print(f'Target: {dest}\nCore: {count}/31   Expansion: {added}/50')
-    action=args.action or {'1':'check','2':'install','3':'restore'}.get(
-        input('1 Check only   2 Install   3 Restore   Enter Exit\n> ').strip())
-    if not action:
-        return
     receipt=backup/'mode.txt'
     if action=='restore' or added:
         if not receipt.exists():
             if action=='restore' and added==0:
-                print('No 0.7 changes to restore. Keep your previous version and backup.')
+                print('No expansion changes to restore. Keep your previous version and backup.')
+                return
+            if count==31 and added==50 and action!='restore':
+                print('All 81 files match. No local backup receipt available. Restore unavailable here.')
                 return
             raise ValueError(f'Missing 0.7 receipt in {backup}')
         mode=receipt.read_text().strip()
@@ -295,7 +391,7 @@ def main():
             print('Already restored.')
             return
         originals=load_backup(folder,dest,outputs,source)
-        print('Restore the state before 0.7. Existing 0.6 files are retained on upgrades.')
+        print('Restore the previous Workshop state. Existing 0.6 files are retained on upgrades.')
         if input('Close the game. Type RESTORE to continue: ').strip()=='RESTORE':
             closed()
             transact(dest,states,originals,True,outputs,source)

@@ -72,6 +72,11 @@ LESSONS = {
 
 
 def rules(token):
+    if token in (92,98):
+        from companions import rules as core_rules, SELF as core_self
+        # The lesson tests use the OBJECT_SELF sentinel of this emitter.
+        return [(label,*[(tuple(SELF if x is core_self else x for x in call),op,arg)
+                         for call,op,arg in tests]) for label,*tests in core_rules(token)]
     if token in LESSONS:
         tag,action,options = LESSONS[token]
         target = (200,tag,0)
