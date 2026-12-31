@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 (pre-release)
+
+* Added a campaign pass across both profiles with branch-specific hints and dynamic predictions.
+* Added optional module-local edits for shared dialogue names. Standard mode keeps archives intact.
+* Added verified 0.8 upgrades and rollback with separate manifests per scope.
+
 ## 0.8.0 (pre-release)
 
 * Base game support is experimental and awaits in-game testing.

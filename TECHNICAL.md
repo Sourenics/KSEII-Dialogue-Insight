@@ -1,5 +1,14 @@
 # Technical notes
 
+## 0.9 campaign pass
+
+The installer reconstructs the earlier profile in memory or verifies an exact existing set. The source and output digests in campaign.json pin every changed conversation. The campaign pass follows automatic continuations until another visible reply. It intersects effects across paths, records alternatives as possible and stops traversal at cycles, 100 levels or 4096 visits per answer. It does not evaluate arbitrary predicates. Earlier annotated replies keep their existing predictions.
+
+Optional mode appends new DLG payloads to verified MOD or ERF copies and redirects their resource offsets and sizes. It preserves other resource bytes and indices. The installer stores original archives and prior loose files before writing. Restoration verifies the manifest, original bytes and each current file. Steam or another mod can invalidate the backup relationship.
+
+From the source package run `python -B -m unittest -q`. For the live-data regression run `python -B test_campaign.py STEAMAPPS` with clean base resources and verified 0.8 Workshop files before applying 0.9. The baseline audit below measures pre-campaign coverage. Restore 0.9 before running it.
+
+
 This is a local patch generator for two verified English Steam profiles. The custom installer rebuilds dialogue changes and compiles small token scripts directly from Python. It needs no game assets in the repository and no external script compiler.
 
 ## Base profile and audit
@@ -30,3 +39,5 @@ The verified build omits internal checks, unsupported party-distance conditions 
 The new labels cover 122 Nar Shaddaa choices and 33 shared reaction choices. The graph check exercised 270 incoming menu links at influence and alignment values 0, 50 and 100. It checks all incoming entries for empty Script2 fields, original answer text, and correct token assignments. Run `python -B test_planets.py STEAMAPPS` from the source distribution before installation. After installing, append the path to the backed-up 000react.dlg.
 
 The review excluded 12 shared resource names. In the reviewed unique files, five choices had occupied hooks. Four choices in miratch were omitted because a later conditional alignment action could reverse or qualify the prediction. Other conditional outcomes beyond mandatory silent links are outside this pass. The original game and restored content can trigger further events after the prediction window.
+
+Rebuild the comparison using `python -B report09.py audit-output/replies.csv comparison` with the matching English baseline. The comparison exports identifiers and labels without dialogue text.

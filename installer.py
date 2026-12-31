@@ -1,4 +1,4 @@
-"""Dialogue Insight 0.8.0 | Windows Steam, English base game or TSLRCM."""
+"""Dialogue Insight 0.9.0 | Windows Steam, English base game or TSLRCM."""
 import argparse
 import json
 import os
@@ -133,7 +133,7 @@ def save_backup(folder,dest,originals,refs,outputs=OUTPUTS,source=ORIGINALS):
     manifest=folder/'manifest.json'
     if not manifest.exists():
         with manifest.open('x',encoding='utf-8') as f:
-            json.dump(dict(version='0.8.0',utc=datetime.now(timezone.utc).isoformat(),
+            json.dump(dict(version='0.9.0',utc=datetime.now(timezone.utc).isoformat(),
                            target=str(dest),originals=source,outputs=outputs,strrefs=refs),f,indent=2)
     load_backup(folder,dest,outputs,source)
 
@@ -254,7 +254,8 @@ https://deadlystream.com/files/file/578-tsl-restored-content-mod/"""
 
 SWITCH="""Switching from the base game to TSLRCM?
 Close the game. Run Install.cmd, choose 1 Base game, 3 Restore, type RESTORE.
-Verify restoration before adding English TSLRCM (Workshop 485537937).
+If Restore retained a previous version, restore that version too.
+Verify base removal before adding English TSLRCM (Workshop 485537937).
 If already downloaded, restore Base first. Run Install.cmd again, choose
 2 TSLRCM, 1 Check, then reopen and choose 2 TSLRCM, 2 Install, type INSTALL.
 """ + SAVE_NOTICE
@@ -323,8 +324,9 @@ def main():
     parser.add_argument('action',nargs='?',choices=['check','install','restore'])
     parser.add_argument('--steamapps',type=Path)
     parser.add_argument('--mode',choices=['base','tslrcm'])
+    parser.add_argument('--scope',choices=['standard','modules'])
     args=parser.parse_args()
-    print('Dialogue Insight 0.8.0 | Windows Steam | English')
+    print('Dialogue Insight 0.9.0 | Windows Steam | English')
     require(os.name=='nt','Windows required')
     profile=args.mode or {'1':'base','2':'tslrcm','3':'help'}.get(
         input('1 Base game (no TSLRCM)   2 TSLRCM Workshop   3 Switching to TSLRCM   Enter Exit\n> ').strip())
@@ -351,83 +353,39 @@ def main():
     if not action:
         return
     require(steam.name.lower()=='steamapps' and game.is_dir(),'Expected steamapps containing KOTOR II')
+    import release09
+    print(SWITCH if profile=='base' else SAVE_NOTICE)
+    print('Pre-release. Base support and campaign additions await in-game testing.')
+    if release09.run(steam,profile,action,args.scope):return
     if profile=='base':
         return base_mode(game,mod,action)
-    if action!='restore' and base_present(game/'override'):
-        raise ValueError('Base files detected. '+SWITCH)
-    print(SAVE_NOTICE)
+    # Only legacy restore requests reach this point.
     dest=mod/'override'
-    require(steam.name.lower()=='steamapps' and dest.is_dir() and dest.resolve()==dest,
-            'Expected the steamapps folder containing English Workshop item 485537937')
     backup=backup_path(dest)/'0.7'
     prior=check_state(dest)
     extra=check_state(dest,EXTRA,REACTION)
-    count=list(prior.values()).count('installed')
-    added=list(extra.values()).count('installed')
-    print(f'Target: {dest}\nCore: {count}/31   Expansion: {added}/50')
+    if 'installed' not in extra.values():
+        print('No 0.7/0.8 expansion to restore. Keep any earlier core and its backup.')
+        return
     receipt=backup/'mode.txt'
-    if action=='restore' or added:
-        if not receipt.exists():
-            if action=='restore' and added==0:
-                print('No expansion changes to restore. Keep your previous version and backup.')
-                return
-            if count==31 and added==50 and action!='restore':
-                print('All 81 files match. No local backup receipt available. Restore unavailable here.')
-                return
-            raise ValueError(f'Missing 0.7 receipt in {backup}')
-        mode=receipt.read_text().strip()
-        require(mode in ('upgrade','full'),'Unknown backup type')
-    else:
-        require(count in (0,31),'Incomplete core. Restore the earlier release before continuing.')
-        mode='upgrade' if count else 'full'
-    upgrade=mode=='upgrade'
+    require(receipt.is_file(),f'Missing legacy receipt in {backup}. Keep the previous files.')
+    origin=receipt.read_text().strip()
+    require(origin in ('upgrade','full'),'Unknown legacy backup')
+    upgrade=origin=='upgrade'
     outputs=EXTRA if upgrade else {**OUTPUTS,**EXTRA}
     source=REACTION if upgrade else {**ORIGINALS,**REACTION}
     states=extra if upgrade else {**prior,**extra}
-    folder=backup/mode
-    print(f'Backup: {folder}')
-    if action=='restore':
-        if 'installed' not in states.values():
-            print('Already restored.')
-            return
-        originals=load_backup(folder,dest,outputs,source)
-        print('Restore the previous Workshop state. Existing 0.6 files are retained on upgrades.')
-        if input('Close the game. Type RESTORE to continue: ').strip()=='RESTORE':
-            closed()
-            transact(dest,states,originals,True,outputs,source)
-            print('Restored and verified. Backup retained.')
-        return
-    if added:
-        require(count==31 and added==50,'Partial installation. Use Restore with the matching backup.')
-        load_backup(folder,dest,outputs,source)
-        print('All 81 files match. Backup verified.')
-        return
-    print('Checking source files and building locally...')
-    originals,files,refs=expansion_inputs(game,mod)
-    if not upgrade:
-        core,generated,indices=preflight(steam)
-        originals.update(core)
-        files.update(generated)
-        refs.update(indices)
-    print(f'Compatible. Verified {len(files)} generated files.')
-    if action=='check':
-        return
-    print(f'WARNING: Workshop dialogues to replace: {len(source)}. Adding 26 dialogue copies and {len(files)-len(source)-26} scripts.')
-    print('Other mods and Steam updates may conflict. Close the game and pause downloads.')
-    print('Modules, saves, base Override and dialog.tlk will remain untouched.')
-    if input('Type INSTALL to continue: ').strip()!='INSTALL':
-        print('Cancelled.')
-        return
-    closed()
-    save_backup(folder,dest,originals,refs,outputs,source)
-    receipt.write_text(mode)
-    closed()
-    require(check_state(dest)==prior,'Core changed while preparing installation')
-    transact(dest,states,files,False,outputs,source)
-    print('Installed and verified. Run this tool again to restore.')
+    originals=load_backup(backup/origin,dest,outputs,source)
+    print('Restoring previous Workshop state. Existing 0.6 files are retained on upgrades.')
+    if input('Close the game. Type RESTORE to continue: ').strip()=='RESTORE':
+        closed()
+        transact(dest,states,originals,True,outputs,source)
+        print('Restored and verified. Backup retained.')
 
 
 if __name__=='__main__':
+    import sys
+    sys.modules['installer']=sys.modules[__name__]
     try:
         main()
     except (Exception,KeyboardInterrupt) as exc:

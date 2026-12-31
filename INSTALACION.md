@@ -1,28 +1,27 @@
-# Dialogue Insight 0.8.0 para KOTOR II
+# Dialogue Insight 0.9.0 para KOTOR II
 
 > [!WARNING]
-> **La 0.8.0 es una versión preliminar. El soporte para el juego base sin TSLRCM es experimental.** La instalación y la restauración superaron las pruebas en una biblioteca temporal de Steam. Aún falta probar este modo dentro del juego.
->
-> El modo TSLRCM en inglés de Workshop conserva los archivos de la 0.7.0. Se han probado varias conversaciones en partida y quedan ramificaciones por verificar.
+> **Versión preliminar.** Queda probar dentro del juego las nuevas etiquetas y la compatibilidad con el juego base. El modo opcional cambia archivos de módulo originales. Conserva las copias verificadas y restaura antes de actualizar o cambiar otros mods.
 
-Para Windows, Steam, juego en inglés y Python 3.10 o posterior. Elige el juego base o [TSLRCM en inglés de Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=485537937) en la misma biblioteca. Otras traducciones y la edición independiente de TSLRCM quedan fuera de esta versión.
+Windows Steam en inglés con Python 3.10 o posterior. Elige juego base o [TSLRCM en inglés de Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=485537937) en la misma biblioteca.
 
-## Instalación
+1. Cierra KOTOR II, pausa las descargas, descomprime el ZIP fuera de Steam y abre **Install.cmd**.
+2. Elige **1 Base game** o **2 TSLRCM Workshop** y pulsa **1 Check**. Indica la carpeta steamapps si se solicita.
+3. **1 Standard** usa solo Override. **2 Include shared dialogues** modifica además 24 archivos del juego base o 28 de Workshop para distinguir conversaciones con el mismo nombre en distintas zonas. Si no quieres editar módulos, elige 1.
+4. Si la comprobación es correcta, vuelve a ejecutar el instalador, selecciona el mismo perfil, **2 Install** y el mismo alcance. Revisa las rutas y escribe **INSTALL**. Conserva las copias en `%LOCALAPPDATA%\DialogueInsight\Backups` y los instaladores anteriores.
+5. Para comprobar el resultado, ejecuta **1 Check**. Para deshacerlo o cambiar de alcance, utiliza **3 Restore** y escribe **RESTORE**. Recuperarás el estado anterior, incluida la versión previa si actualizaste. Si hay archivos externos modificados, conserva las copias y evita forzar la restauración.
 
-1. Cierra el juego, pausa las descargas y extrae el ZIP completo fuera de Steam.
-2. Abre **Install.cmd**. Elige **1 Base game** para jugar sin TSLRCM o **2 TSLRCM Workshop** si ya lo utilizas. Pulsa **1 Check**. Si pide una carpeta, indica la carpeta steamapps de tu biblioteca.
-3. Si la comprobación es correcta, abre de nuevo el instalador, elige el mismo modo y pulsa **2 Install**. Revisa la ruta y escribe **INSTALL**. Conserva el instalador y las copias de `%LOCALAPPDATA%\DialogueInsight\Backups`. Si ya tienes la 0.7 verificada en Workshop, los 81 archivos siguen siendo los mismos.
-4. Para deshacer los cambios, selecciona el modo instalado, **3 Restore** y escribe **RESTORE**. Si actualizaste desde la 0.6 en Workshop, se conserva ese núcleo. Necesitarás su copia anterior para quitarlo también. Si Steam u otro mod ha cambiado un archivo, evita sobrescribirlo a mano.
+Las etiquetas con *Possible* señalan consecuencias condicionadas o menús sin espacio para una comprobación dinámica. Pueden seguir visibles en los límites de influencia o alineamiento. Superar una prueba de influencia no implica ganar puntos.
 
 ## Si decides instalar TSLRCM durante una partida o en la siguiente
 
 **Los [autores de TSLRCM](https://deadlystream.com/files/file/578-tsl-restored-content-mod/) indican que sus cambios son incompatibles con las partidas del juego base.** Al pasar a TSLRCM tendrás que empezar una partida nueva. Instalar o actualizar únicamente Dialogue Insight no exige reiniciar la partida. Restaurar la copia de Dialogue Insight tampoco convierte los guardados.
 
-1. Cierra el juego y abre **Install.cmd → 1 Base game → 3 Restore**. Escribe **RESTORE** y espera la confirmación. Este paso funciona incluso si ya descargaste TSLRCM.
+1. Cierra el juego y abre **Install.cmd → 1 Base game → 3 Restore**. Escribe **RESTORE** y espera la confirmación. Si queda instalada una versión anterior, restaura también esa versión. Este paso funciona incluso si ya descargaste TSLRCM.
 2. Si todavía no lo tienes, suscríbete a TSLRCM en inglés y espera a que Steam termine. Conserva tus partidas del juego base por separado.
 3. Abre **Install.cmd → 2 TSLRCM Workshop → 1 Check**. Tras la comprobación, vuelve a abrirlo y selecciona **2 TSLRCM Workshop → 2 Install**. Escribe **INSTALL**. Empieza una partida nueva con TSLRCM.
 
-El menú inicial **3 Switching to TSLRCM** muestra esta secuencia en inglés. El instalador solo modifica archivos de Override. Los módulos, dialog.tlk y los guardados se conservan intactos.
+El menú inicial **3 Switching to TSLRCM** muestra esta secuencia en inglés. Los guardados y dialog.tlk se conservan intactos en ambos modos.
 
 ## Licencia
 

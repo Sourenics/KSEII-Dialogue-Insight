@@ -1,18 +1,24 @@
-# KOTOR II – Dialogue Insight 0.8.0
+# KOTOR II – Dialogue Insight 0.9.0
 
 > [!WARNING]
-> **v0.8.0 is a pre-release. Base game support (without TSLRCM) is experimental.** Installation and restoration passed tests in a temporary Steam library. The base game profile has not yet been tested in-game.
->
-> The English TSLRCM Workshop profile uses the same files as v0.7.0. Players have tested selected conversations in-game. Some dialogue branches remain unverified.
+> **Pre-release.** The new campaign annotations and base game support await in-game testing. Optional module editing changes original archives. Keep the verified backups and restore before changing mods or updating game files.
 
-Preview selected dialogue consequences in English KOTOR II on Windows Steam. Choose the **base game** or **English TSLRCM from Steam Workshop**. [Guía en español](INSTALACION.md)
+Preview selected dialogue consequences in English KOTOR II on Windows Steam. [Guía en español](INSTALACION.md)
 
-The new base profile covers 561 replies across 36 dialogues. The Workshop profile keeps the 0.7 content, with 588 replies across 38 dialogues. Both include companion conversations, shared reactions and selected Nar Shaddaa dialogues. These counts describe annotated replies, including dynamic labels that may be hidden in your current state. The whole-game audit identifies further candidates for review.
+| Profile | Standard · Override only | With optional modules |
+|---|---:|---:|
+| Base game | 907 replies in 111 dialogues | 1,068 replies in 152 dialogues |
+| English TSLRCM Workshop | 944 replies in 115 dialogues | 1,142 replies in 166 dialogues |
+
+Each total includes the 0.8 annotations. Multiple menu links to one reply count once. Counts describe edited dialogue resources, including conditional labels that may be hidden in your current game. See [campaign coverage](COVERAGE.md) for regional counts, exclusions and verification.
 
 ## What appears in game
 
 | Label | Meaning |
 | --- | --- |
+| `[Possible + Light]` | A conditional path or an occupied script slot prevents a live prediction. Static hints can remain visible at a limit. |
+| `[Possible Light or Dark]` | The branch can lead to different alignment actions. |
+| `[Learn Ability]` | A supported grant script runs before another visible choice. You may already know the ability. |
 | `[Influence Check]` | An explicit dialogue check. Success alone does not award influence. |
 | `[+ Influence: Kreia]` or `[- Influence: Atton]` | A predicted change for the named companion. |
 | `[Influence: MAX]` or a companion label ending in MIN or MAX | The relevant limit has been reached. |
@@ -23,28 +29,28 @@ Supported conversations include Atton, Bao-Dur, Disciple, G0-T0, Handmaiden, Han
 
 ## Installation
 
-1. Use English KOTOR II on Windows Steam with Python 3.10 or later. For restored content use [English TSLRCM](https://steamcommunity.com/sharedfiles/filedetails/?id=485537937) in the same Steam library. Standalone TSLRCM and other languages are unsupported.
-2. Close the game, pause downloads and extract the entire release ZIP outside Steam. Run **Install.cmd**. Select **1 Base game** or **2 TSLRCM Workshop**, then **1 Check**. If prompted, select the library's steamapps folder. Stop if unexpected files are reported.
-3. Reopen the launcher, select the same profile, then **2 Install**. Check the target and type **INSTALL**. Keep the backup under `%LOCALAPPDATA%\DialogueInsight\Backups` and the installer. Existing verified 0.7 Workshop files need no reinstall.
-4. To undo, select the installed profile, then **3 Restore** and type **RESTORE**. A Workshop upgrade from 0.6 restores the 0.6 core. Keep its original backup for full removal. Steam updates or other mods may invalidate checks. Never force a mismatched restore.
+1. Use English KOTOR II on Windows Steam and Python 3.10 or later. For restored content use [English TSLRCM Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=485537937) in the same Steam library. Other languages and standalone TSLRCM are unsupported.
+2. Close the game and pause downloads. Extract the entire release outside Steam. Run **Install.cmd** and choose **1 Base game** or **2 TSLRCM Workshop**. Choose **1 Check**. Enter the steamapps folder if prompted.
+3. Choose **1 Standard** to keep modules intact. **2 Include shared dialogues** additionally edits 24 base ERF archives or 28 Workshop archives. Identical dialogue filenames in different areas are patched separately. Use the second option only if you accept module edits. Avoid concurrent mods that change the same files.
+4. Reopen the launcher, select the same profile, **2 Install** and the same scope. Review the paths and type **INSTALL**. Backups are stored under `%LOCALAPPDATA%\DialogueInsight\Backups`. Keep your installer, backups and any earlier versions' backups. Original dialog.tlk and saves stay untouched.
+5. For verification, use **1 Check** again. To change scope or undo, select the installed profile and **3 Restore**, then type **RESTORE**. Restoring an upgrade returns to the previous version. Unknown changes stop restoration to protect later edits. If a check fails after a Steam update, preserve the backup and investigate before continuing.
 
 ## Switching to TSLRCM later
 
-**The [TSLRCM authors](https://deadlystream.com/files/file/578-tsl-restored-content-mod/) require a new game when switching from vanilla to TSLRCM.** Installing or updating Dialogue Insight alone does not require a new game. Restoring Dialogue Insight does not convert your saves.
+**The [TSLRCM authors](https://deadlystream.com/files/file/578-tsl-restored-content-mod/) require a new game when moving from vanilla to TSLRCM.** Updating Dialogue Insight alone does not require restarting. Restoring files cannot convert saves.
 
-1. Close the game. Run **Install.cmd → 1 Base game → 3 Restore → RESTORE**. Wait for verification. This also works if you have already downloaded Workshop TSLRCM.
-2. Subscribe to English Workshop item 485537937 if needed. Let Steam finish. Keep vanilla saves separate.
-3. Run **Install.cmd → 2 TSLRCM Workshop → 1 Check**. Reopen and choose **2 TSLRCM Workshop → 2 Install → INSTALL**. Start a new TSLRCM game. If you already play with TSLRCM, this transition warning does not apply to a Dialogue Insight update.
+Close the game. Run **Install.cmd → Base game → Restore → RESTORE**. If an earlier Dialogue Insight version remains, restore that version too. This works even if Workshop has already downloaded TSLRCM. Finish installing English TSLRCM. Run **Install.cmd → TSLRCM Workshop → Check**, then reopen and select **TSLRCM Workshop → Install**, choose the scope and type **INSTALL**. Start a new TSLRCM game.
 
 ## Command line
 
 ```text
-py -3 -B installer.py check --mode base --steamapps "D:\SteamLibrary\steamapps"
-py -3 -B installer.py restore --mode base --steamapps "D:\SteamLibrary\steamapps"
-py -3 -B installer.py install --mode tslrcm --steamapps "D:\SteamLibrary\steamapps"
+py -3 -B installer.py check --mode base --scope standard
+py -3 -B installer.py check --mode tslrcm --scope modules
+py -3 -B installer.py install --mode tslrcm --scope modules
+py -3 -B installer.py restore --mode tslrcm
 ```
 
-See [technical notes](TECHNICAL.md) and [version history](CHANGELOG.md).
+Add `--steamapps` followed by the library's steamapps path to select a library. See [technical notes](TECHNICAL.md) and [version history](CHANGELOG.md).
 
 ## License
 

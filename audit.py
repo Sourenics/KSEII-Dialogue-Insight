@@ -22,6 +22,8 @@ def run(steam,folder,backups):
     if clean:
         generated=di.preflight(steam)[1]
         generated.update(di.expansion_inputs(game,mod)[1])
+    if any((mod/'override').glob('di09_*.ncs')):
+        raise ValueError('Restore 0.9 before rebuilding the baseline inventory')
     key=Key(game)
     idx=planets.index(game,mod)
     phys=[]
